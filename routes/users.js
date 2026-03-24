@@ -5,6 +5,7 @@ let userModel = require("../schemas/users");
 let { validatedResult, CreateAnUserValidator, ModifyAnUserValidator } = require('../utils/validator')
 let userController = require('../controllers/users')
 let { CheckLogin, checkRole } = require('../utils/authHandler')
+let { uploadExcel } = require('../utils/uploadHandler')
 
 
 router.get("/", CheckLogin, checkRole("ADMIN","MODERATOR"), async function (req, res, next) {//ADMIN
@@ -64,6 +65,18 @@ router.delete("/:id", async function (req, res, next) {
       return res.status(404).send({ message: "id not found" });
     }
     res.send(updatedItem);
+  } catch (err) {
+    res.status(400).send({ message: err.message });
+  }
+});
+
+router.post("/import", uploadExcel.single('file'), async function (req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).send({ message: "No file uploaded" });
+    }
+    let result = await userController.ImportUsers(req.file);
+    res.send({ message: "Import completed", users: result });
   } catch (err) {
     res.status(400).send({ message: err.message });
   }
